@@ -1,0 +1,157 @@
+{%- comment -%}
+  Section: Gift Grid
+  Custom section built from scratch. Renders a block-based, edge-to-edge
+  image grid (3 columns desktop / 2 columns mobile) using image_picker blocks
+  so merchandisers can swap images in the theme editor.
+{%- endcomment -%}
+
+{% style %}
+  .gift-grid-{{ section.id }} {
+    width: 100%;
+  }
+  .gift-grid-{{ section.id }} .gg-container {
+    display: grid;
+    grid-template-columns: repeat({{ section.settings.columns_desktop }}, 1fr);
+    gap: {{ section.settings.gap }}px;
+  }
+  .gift-grid-{{ section.id }} .gg-item {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: {{ section.settings.aspect_ratio }};
+    background: #eee;
+  }
+  .gift-grid-{{ section.id }} .gg-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+  }
+  .gift-grid-{{ section.id }} .gg-item:hover img {
+    transform: scale(1.04);
+  }
+  .gift-grid-{{ section.id }} .gg-placeholder {
+    width: 100%;
+    height: 100%;
+  }
+
+  @media screen and (max-width: 749px) {
+    .gift-grid-{{ section.id }} .gg-container {
+      grid-template-columns: repeat({{ section.settings.columns_mobile }}, 1fr);
+      gap: {{ section.settings.gap_mobile }}px;
+    }
+  }
+{% endstyle %}
+
+<section class="gift-grid-{{ section.id }}" data-gift-grid>
+  <div class="gg-container">
+    {%- for block in section.blocks -%}
+      {%- if block.type == 'image' -%}
+        <a
+          href="{{ block.settings.link | default: '#' }}"
+          class="gg-item"
+          {{ block.shopify_attributes }}
+        >
+          {%- if block.settings.image != blank -%}
+            <img
+              src="{{ block.settings.image | image_url: width: 800 }}"
+              srcset="{{ block.settings.image | image_url: width: 400 }} 400w,
+                      {{ block.settings.image | image_url: width: 800 }} 800w,
+                      {{ block.settings.image | image_url: width: 1200 }} 1200w"
+              sizes="(max-width: 749px) 50vw, 33vw"
+              alt="{{ block.settings.image.alt | default: block.settings.alt | escape }}"
+              width="{{ block.settings.image.width }}"
+              height="{{ block.settings.image.height }}"
+              loading="lazy"
+            >
+          {%- else -%}
+            {{ 'image' | placeholder_svg_tag: 'gg-placeholder' }}
+          {%- endif -%}
+        </a>
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Gift Grid",
+  "tag": "section",
+  "class": "section-gift-grid",
+  "settings": [
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "label": "Columns (desktop)",
+      "min": 2,
+      "max": 4,
+      "step": 1,
+      "default": 3
+    },
+    {
+      "type": "range",
+      "id": "columns_mobile",
+      "label": "Columns (mobile)",
+      "min": 1,
+      "max": 2,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "type": "range",
+      "id": "gap",
+      "label": "Gap (desktop, px)",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "default": 4
+    },
+    {
+      "type": "range",
+      "id": "gap_mobile",
+      "label": "Gap (mobile, px)",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "default": 2
+    },
+    {
+      "type": "select",
+      "id": "aspect_ratio",
+      "label": "Image aspect ratio",
+      "options": [
+        { "value": "1/1", "label": "Square" },
+        { "value": "3/4", "label": "Portrait (3:4)" },
+        { "value": "4/5", "label": "Portrait (4:5)" }
+      ],
+      "default": "3/4"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "image",
+      "name": "Image",
+      "settings": [
+        { "type": "image_picker", "id": "image", "label": "Image" },
+        { "type": "text", "id": "alt", "label": "Alt text (if no image alt set)" },
+        { "type": "url", "id": "link", "label": "Link" }
+      ]
+    }
+  ],
+  "max_blocks": 12,
+  "presets": [
+    {
+      "name": "Gift Grid",
+      "blocks": [
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" }
+      ]
+    }
+  ]
+}
+{% endschema %}

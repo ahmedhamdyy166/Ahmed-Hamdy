@@ -1,1 +1,83 @@
-{"sections":{"gift_banner":{"type":"gift-banner","blocks":{"cat-1":{"type":"category","settings":{"label":"Her"}},"cat-2":{"type":"category","settings":{"label":"Him"}},"cat-3":{"type":"category","settings":{"label":"Kids"}}},"block_order":["cat-1","cat-2","cat-3"],"settings":{"logo_text":"Tisso Vison","subheading":"Find the ideal gift for your loved ones.","button_text":"Choose Gift","hero_image":"shopify:\/\/shop_images\/hero-illustration.png","heading":"The Gift Guide","description":"<p>Discover Joy: Your Ultimate Holiday Gift Destination. Explore our curated selection and find the perfect gifts to delight your loved ones this holiday season.<\/p>","shop_button_text":"Shop Now","shop_button_link":"","bottom_bar_text":"Sustainable, ethically made clothes in sizes XXS to 6XL","bottom_bar_text_mobile":"Sustainable, ethically made activewear","sizes":"XXS, XS, S, M, L, XL, XXL, 3XL, 4XL, 5XL, 6XL","popup_heading":"Build your gift","popup_description":"<p>Tell us a bit about who you're shopping for and we'll point you to the right picks.<\/p>","popup_button_text":"Show me gifts","accent_color":"#f4d93e","dark_color":"#111111"}},"gift_grid":{"type":"gift-grid","blocks":{"img-1":{"type":"image","settings":{"product":"black-leather-bag","image":"shopify:\/\/shop_images\/image_822.png","alt":"","link":""}},"img-2":{"type":"image","settings":{"product":"blue-silk-tuxedo","image":"shopify:\/\/shop_images\/image_823.png","alt":"","link":""}},"img-3":{"type":"image","settings":{"product":"chequered-red-shirt","image":"shopify:\/\/shop_images\/image_824.png","alt":"","link":""}},"img-4":{"type":"image","settings":{"product":"classic-leather-jacket","image":"shopify:\/\/shop_images\/image_825.png","alt":"","link":""}},"img-5":{"type":"image","settings":{"product":"classic-varsity-top","image":"shopify:\/\/shop_images\/image_826.png","alt":"","link":""}},"img-6":{"type":"image","settings":{"product":"dark-denim-top","image":"shopify:\/\/shop_images\/image_827.png","alt":"","link":""}}},"block_order":["img-1","img-2","img-3","img-4","img-5","img-6"],"settings":{"heading":"Tisso vison in the wild","columns_desktop":"3","columns_mobile":"2","gap":4,"gap_mobile":2,"aspect_ratio":"919.7\/943.14","customize_aria_label":"Quick view","add_to_cart_text":"Add to cart","sold_out_text":"Sold out","adding_text":"Adding...","added_text":"Added to cart","unavailable_text":"Unavailable"}}},"order":["gift_banner","gift_grid"]}
+{
+  "sections": {
+    "gift_banner": {
+      "type": "gift-banner",
+      "settings": {
+        "logo_text": "Tisso Vison",
+        "subheading": "Find the ideal gift for your loved ones.",
+        "button_text": "Choose Gift",
+        "heading": "The Gift Guide",
+        "description": "<p>Discover Joy: Your Ultimate Holiday Gift Destination. Explore our curated selection and find the perfect gifts to delight your loved ones this holiday season.</p>",
+        "shop_button_text": "Shop Now",
+        "bottom_bar_text": "Sustainable, ethically made clothes in sizes XXS to 6XL",
+        "bottom_bar_text_mobile": "Sustainable, ethically made activewear",
+        "sizes": "XXS, XS, S, M, L, XL, XXL, 3XL, 4XL, 5XL, 6XL",
+        "popup_heading": "Build your gift",
+        "popup_description": "<p>Tell us a bit about who you're shopping for and we'll point you to the right picks.</p>",
+        "popup_button_text": "Show me gifts",
+        "accent_color": "#F4D93E",
+        "dark_color": "#111111"
+      },
+      "blocks": {
+        "cat-1": {
+          "type": "category",
+          "settings": {
+            "label": "Her"
+          }
+        },
+        "cat-2": {
+          "type": "category",
+          "settings": {
+            "label": "Him"
+          }
+        },
+        "cat-3": {
+          "type": "category",
+          "settings": {
+            "label": "Kids"
+          }
+        }
+      },
+      "block_order": ["cat-1", "cat-2", "cat-3"]
+    },
+    "gift_grid": {
+      "type": "gift-grid",
+      "settings": {
+        "heading": "Tisso vison in the wild",
+        "columns_desktop": "3",
+        "columns_mobile": "2",
+        "gap": 4,
+        "gap_mobile": 2,
+        "aspect_ratio": "919.7/943.14"
+      },
+      "blocks": {
+        "img-1": {
+          "type": "image",
+          "settings": {}
+        },
+        "img-2": {
+          "type": "image",
+          "settings": {}
+        },
+        "img-3": {
+          "type": "image",
+          "settings": {}
+        },
+        "img-4": {
+          "type": "image",
+          "settings": {}
+        },
+        "img-5": {
+          "type": "image",
+          "settings": {}
+        },
+        "img-6": {
+          "type": "image",
+          "settings": {}
+        }
+      },
+      "block_order": ["img-1", "img-2", "img-3", "img-4", "img-5", "img-6"]
+    }
+  },
+  "order": ["gift_banner", "gift_grid"]
+}

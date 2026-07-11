@@ -1,0 +1,623 @@
+{%- comment -%}
+  Section: Gift Banner
+  Custom section built from scratch (no Dawn snippets/components).
+  Contains: top header bar, hero illustration with overlaid heading/CTA,
+  bottom sustainability bar, and the "Choose Gift" popup/customizer.
+{%- endcomment -%}
+
+{% style %}
+  .gift-banner-{{ section.id }} {
+    --gb-yellow: {{ section.settings.accent_color }};
+    --gb-dark: {{ section.settings.dark_color }};
+    position: relative;
+    width: 100%;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-body--family);
+  }
+
+  /* ---------- Header row ---------- */
+  .gift-banner-{{ section.id }} .gb-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 18px var(--page-margin, 32px);
+    border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
+  }
+  .gift-banner-{{ section.id }} .gb-logo {
+    font-family: var(--font-h5--family);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    font-size: 22px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .gift-banner-{{ section.id }} .gb-subheading {
+    font-size: 15px;
+    color: var(--gb-dark);
+    text-align: center;
+    flex: 1 1 260px;
+  }
+  .gift-banner-{{ section.id }} .gb-cta {
+    position: relative;
+    background: var(--gb-yellow);
+    color: var(--gb-dark);
+    border: none;
+    border-radius: 4px;
+    padding: 12px 22px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    isolation: isolate;
+    transition: color 0.5s ease, transform 0.15s ease;
+    font-family: var(--font-body--family);
+  }
+  .gift-banner-{{ section.id }} .gb-cta::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--gb-dark);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s ease;
+    z-index: 0;
+  }
+  .gift-banner-{{ section.id }} .gb-cta:hover::before { transform: scaleX(1); }
+  .gift-banner-{{ section.id }} .gb-cta:hover { color: #ffffff; transform: translateY(-1px); }
+  .gift-banner-{{ section.id }} .gb-cta-inner {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .gift-banner-{{ section.id }} .gb-cta svg { width: 14px; height: 14px; }
+
+  /* On desktop the panel is just a transparent wrapper so its children
+     (subheading + CTA) lay out exactly like direct flex items of .gb-header. */
+  .gift-banner-{{ section.id }} .gb-header-panel {
+    display: contents;
+  }
+  .gift-banner-{{ section.id }} .gb-menu-toggle {
+    display: none;
+  }
+
+  /* ---------- Hero ---------- */
+  .gift-banner-{{ section.id }} .gb-hero {
+    position: relative;
+    width: 100%;
+    min-height: 620px;
+    overflow: hidden;
+    background: #ffff;
+  }
+  .gift-banner-{{ section.id }} .gb-hero-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+  .gift-banner-{{ section.id }} .gb-hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 560px;
+    padding: 48px 40px;
+    background: #ffffff;
+    margin: 0;
+    margin-top: clamp(140px, 24vw, 280px);
+  }
+  .gift-banner-{{ section.id }} .gb-hero-content h1 {
+    font-family: var(--font-h1--family);
+    font-size: clamp(40px, 6vw, 64px);
+    line-height: 1;
+    margin: 0 0 20px;
+    font-weight: 800;
+  }
+  .gift-banner-{{ section.id }} .gb-hero-content .gb-desc {
+    font-size: 16px;
+    line-height: 1.5;
+    margin-bottom: 24px;
+    max-width: 420px;
+  }
+  .gift-banner-{{ section.id }} .gb-shop-btn {
+    position: relative;
+    display: inline-block;
+    background: var(--gb-dark);
+    color: #fff;
+    text-decoration: none;
+    padding: 14px 26px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-size: 14px;
+    border-radius: 2px;
+    overflow: hidden;
+    isolation: isolate;
+    transition: color 0.5s ease;
+  }
+  .gift-banner-{{ section.id }} .gb-shop-btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--gb-yellow);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s ease;
+    z-index: 0;
+  }
+  .gift-banner-{{ section.id }} .gb-shop-btn:hover::before { transform: scaleX(1); }
+  .gift-banner-{{ section.id }} .gb-shop-btn:hover { color: var(--gb-dark); }
+  .gift-banner-{{ section.id }} .gb-shop-btn-inner {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .gift-banner-{{ section.id }} .gb-shop-btn svg { width: 14px; height: 14px; }
+
+  /* ---------- Bottom bar ---------- */
+  .gift-banner-{{ section.id }} .gb-bottom-bar {
+    background: rgb(var(--color-foreground-rgb) / 0.06);
+    text-align: center;
+    padding: 14px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .gift-banner-{{ section.id }} .gb-bottom-bar-mobile {
+    display: none;
+  }
+
+  /* ---------- Popup ---------- */
+  .gift-banner-{{ section.id }} .gb-popup {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .gift-banner-{{ section.id }} .gb-popup[hidden] { display: none; }
+  .gift-banner-{{ section.id }} .gb-popup__overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+  }
+  .gift-banner-{{ section.id }} .gb-popup__dialog {
+    position: relative;
+    z-index: 1;
+    background: #fff;
+    width: min(420px, 90vw);
+    max-height: 85vh;
+    overflow-y: auto;
+    border-radius: 6px;
+    padding: 32px 28px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .gift-banner-{{ section.id }} .gb-popup.is-open .gb-popup__dialog {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .gift-banner-{{ section.id }} .gb-popup__close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    background: none;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .gift-banner-{{ section.id }} .gb-popup__dialog h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+  }
+  .gift-banner-{{ section.id }} .gb-popup__dialog p {
+    font-size: 14px;
+    color: #555;
+    margin: 0 0 20px;
+  }
+  .gift-banner-{{ section.id }} .gb-popup__form label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+  }
+  .gift-banner-{{ section.id }} .gb-popup__form select {
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 18px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  .gift-banner-{{ section.id }} .gb-popup__submit {
+    width: 100%;
+    background: var(--gb-dark);
+    color: #fff;
+    border: none;
+    padding: 14px;
+    font-weight: 700;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+  .gift-banner-{{ section.id }} .gb-popup__note {
+    margin-top: 14px;
+    font-size: 11px;
+    color: #999;
+    text-align: center;
+  }
+
+  /* ---------- Mobile ---------- */
+  @media screen and (max-width: 749px) {
+    .gift-banner-{{ section.id }} .gb-header {
+      position: relative;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      padding: 14px 20px;
+    }
+    .gift-banner-{{ section.id }} .gb-logo {
+      font-size: 18px;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Hamburger icon */
+    .gift-banner-{{ section.id }} .gb-menu-toggle {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      width: 34px;
+      height: 34px;
+      padding: 6px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      flex: 0 0 auto;
+      margin-left: auto;
+    }
+    .gift-banner-{{ section.id }} .gb-menu-toggle span {
+      display: block;
+      width: 100%;
+      height: 2px;
+      background: var(--gb-dark);
+      border-radius: 2px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .gift-banner-{{ section.id }} .gb-menu-toggle[aria-expanded="true"] span:nth-child(1) {
+      transform: translateY(7px) rotate(45deg);
+    }
+    .gift-banner-{{ section.id }} .gb-menu-toggle[aria-expanded="true"] span:nth-child(2) {
+      opacity: 0;
+    }
+    .gift-banner-{{ section.id }} .gb-menu-toggle[aria-expanded="true"] span:nth-child(3) {
+      transform: translateY(-7px) rotate(-45deg);
+    }
+
+    /* Dropdown panel holding subheading + CTA button */
+    .gift-banner-{{ section.id }} .gb-header-panel {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      padding: 22px 20px 26px;
+      border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
+      box-shadow: 0 12px 20px rgba(0, 0, 0, 0.08);
+      z-index: 30;
+    }
+    .gift-banner-{{ section.id }} .gb-header-panel.is-open {
+      display: flex;
+    }
+    .gift-banner-{{ section.id }} .gb-header-panel .gb-subheading {
+      text-align: center;
+      max-width: 80%;
+      margin: 0 auto;
+      flex: none;
+    }
+    .gift-banner-{{ section.id }} .gb-header-panel .gb-cta {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .gift-banner-{{ section.id }} .gb-hero {
+      display: flex;
+      flex-direction: column;
+      min-height: auto;
+    }
+    .gift-banner-{{ section.id }} .gb-hero-img {
+      position: static;
+      order: 2;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+    .gift-banner-{{ section.id }} .gb-hero-content {
+      order: 1;
+      max-width: 100%;
+      width: 100%;
+      padding: 32px 24px 24px;
+      margin-top: 0;
+      position: static;
+      background: #ffffff;
+      text-align: center;
+    }
+    .gift-banner-{{ section.id }} .gb-hero-content .gb-desc {
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .gift-banner-{{ section.id }} .gb-hero-content h1 { font-size: 34px; }
+    .gift-banner-{{ section.id }} .gb-shop-btn {
+      position: absolute;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      z-index: 3;
+    }
+    .gift-banner-{{ section.id }} .gb-shop-btn:hover {
+      transform: translateX(-50%);
+    }
+
+    .gift-banner-{{ section.id }} .gb-bottom-bar {
+      max-width: 100%;
+      margin: 0 auto;
+      line-height: 1.6;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow-x: auto;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    .gift-banner-{{ section.id }} .gb-bottom-bar-desktop {
+      display: none;
+    }
+    .gift-banner-{{ section.id }} .gb-bottom-bar-mobile {
+      display: inline;
+    }
+  }
+{% endstyle %}
+
+<section class="gift-banner-{{ section.id }}" data-gift-banner>
+  <div class="gb-header">
+    <div class="gb-logo">{{ section.settings.logo_text }}</div>
+
+    <button
+      type="button"
+      class="gb-menu-toggle"
+      data-gb-menu-toggle
+      aria-expanded="false"
+      aria-controls="gb-header-panel-{{ section.id }}"
+      aria-label="Toggle menu"
+    >
+      <span></span><span></span><span></span>
+    </button>
+
+    <div class="gb-header-panel" id="gb-header-panel-{{ section.id }}" data-gb-header-panel>
+      <div class="gb-subheading">{{ section.settings.subheading }}</div>
+      <button type="button" class="gb-cta" data-gb-open>
+        <span class="gb-cta-inner">
+          {{ section.settings.button_text }}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <div class="gb-hero">
+    {%- if section.settings.hero_image != blank -%}
+      <img
+        class="gb-hero-img"
+        src="{{ section.settings.hero_image | image_url: width: 1920 }}"
+        srcset="{{ section.settings.hero_image | image_url: width: 800 }} 800w,
+                {{ section.settings.hero_image | image_url: width: 1200 }} 1200w,
+                {{ section.settings.hero_image | image_url: width: 1920 }} 1920w"
+        sizes="100vw"
+        alt="{{ section.settings.hero_image.alt | escape }}"
+        width="{{ section.settings.hero_image.width }}"
+        height="{{ section.settings.hero_image.height }}"
+        loading="eager"
+      >
+    {%- endif -%}
+    <div class="gb-hero-content">
+      <h1>{{ section.settings.heading }}</h1>
+      <div class="gb-desc">{{ section.settings.description }}</div>
+      <a href="{{ section.settings.shop_button_link | default: '#' }}" class="gb-shop-btn">
+        <span class="gb-shop-btn-inner">
+          {{ section.settings.shop_button_text }}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </span>
+      </a>
+    </div>
+  </div>
+
+  <div class="gb-bottom-bar">
+    <span class="gb-bottom-bar-desktop">{{ section.settings.bottom_bar_text }}</span>
+    <span class="gb-bottom-bar-mobile">{{ section.settings.bottom_bar_text_mobile | default: section.settings.bottom_bar_text }}</span>
+  </div>
+
+  {%- comment -%} Popup / customizer {%- endcomment -%}
+  <div class="gb-popup" id="gb-popup-{{ section.id }}" data-gb-popup hidden>
+    <div class="gb-popup__overlay" data-gb-close></div>
+    <div class="gb-popup__dialog" role="dialog" aria-modal="true" aria-labelledby="gb-popup-title-{{ section.id }}">
+      <button type="button" class="gb-popup__close" data-gb-close aria-label="Close">&times;</button>
+      <h2 id="gb-popup-title-{{ section.id }}">{{ section.settings.popup_heading }}</h2>
+      <p>{{ section.settings.popup_description }}</p>
+      <form class="gb-popup__form" data-gb-form>
+        <label for="gb-category-{{ section.id }}">Category</label>
+        <select id="gb-category-{{ section.id }}" name="category">
+          {%- for block in section.blocks -%}
+            {%- if block.type == 'category' -%}
+              <option value="{{ block.settings.label | handleize }}">{{ block.settings.label }}</option>
+            {%- endif -%}
+          {%- endfor -%}
+        </select>
+
+        <label for="gb-size-{{ section.id }}">Size</label>
+        <select id="gb-size-{{ section.id }}" name="size">
+          {%- assign sizes = section.settings.sizes | split: ',' -%}
+          {%- for size in sizes -%}
+            <option value="{{ size | strip }}">{{ size | strip }}</option>
+          {%- endfor -%}
+        </select>
+
+        <button type="submit" class="gb-popup__submit">{{ section.settings.popup_button_text }}</button>
+      </form>
+      <p class="gb-popup__note">{{ section.settings.bottom_bar_text }}</p>
+    </div>
+  </div>
+</section>
+
+{% javascript %}
+  (function () {
+    // Runs once per page load regardless of how many gift-banner sections exist,
+    // and re-scopes itself to each instance found in the DOM (Shopify {% javascript %}
+    // tags are automatically de-duplicated/bundled).
+    function initGiftBanner(root) {
+      var openBtns = root.querySelectorAll('[data-gb-open]');
+      var popup = root.querySelector('[data-gb-popup]');
+      var menuToggle = root.querySelector('[data-gb-menu-toggle]');
+      var headerPanel = root.querySelector('[data-gb-header-panel]');
+
+      function closeMenu() {
+        if (!headerPanel || !menuToggle) return;
+        headerPanel.classList.remove('is-open');
+        menuToggle.setAttribute('aria-expanded', 'false');
+      }
+
+      if (menuToggle && headerPanel) {
+        menuToggle.addEventListener('click', function () {
+          var isOpen = headerPanel.classList.toggle('is-open');
+          menuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+        document.addEventListener('click', function (e) {
+          if (!headerPanel.classList.contains('is-open')) return;
+          if (headerPanel.contains(e.target) || menuToggle.contains(e.target)) return;
+          closeMenu();
+        });
+      }
+
+      if (!popup) return;
+
+      var dialog = popup.querySelector('.gb-popup__dialog');
+      var closers = popup.querySelectorAll('[data-gb-close]');
+      var form = popup.querySelector('[data-gb-form]');
+      var lastFocused = null;
+
+      function openPopup() {
+        lastFocused = document.activeElement;
+        popup.hidden = false;
+        // allow the browser to paint before animating in
+        requestAnimationFrame(function () {
+          popup.classList.add('is-open');
+        });
+        document.addEventListener('keydown', onKeydown);
+        var firstField = dialog.querySelector('select, input, button');
+        if (firstField) firstField.focus();
+      }
+
+      function closePopup() {
+        popup.classList.remove('is-open');
+        document.removeEventListener('keydown', onKeydown);
+        window.setTimeout(function () {
+          popup.hidden = true;
+          if (lastFocused) lastFocused.focus();
+        }, 180);
+      }
+
+      function onKeydown(e) {
+        if (e.key === 'Escape') closePopup();
+      }
+
+      openBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          closeMenu();
+          openPopup();
+        });
+      });
+      closers.forEach(function (el) {
+        el.addEventListener('click', closePopup);
+      });
+
+      if (form) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var data = new FormData(form);
+          var detail = {
+            category: data.get('category'),
+            size: data.get('size')
+          };
+          form.dispatchEvent(new CustomEvent('gift:popup:submit', { bubbles: true, detail: detail }));
+          // Hook point: redirect to a collection filtered by category/size, e.g.
+          // window.location.href = '/collections/gift-guide?category=' + encodeURIComponent(detail.category) + '&size=' + encodeURIComponent(detail.size);
+          closePopup();
+        });
+      }
+    }
+
+    document.querySelectorAll('[data-gift-banner]').forEach(initGiftBanner);
+  })();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Gift Banner",
+  "tag": "section",
+  "class": "section-gift-banner",
+  "settings": [
+    { "type": "text", "id": "logo_text", "label": "Logo text", "default": "Tisso Vison" },
+    { "type": "text", "id": "subheading", "label": "Header subheading", "default": "Find the ideal gift for your loved ones." },
+    { "type": "text", "id": "button_text", "label": "Header button label", "default": "Choose Gift" },
+    { "type": "image_picker", "id": "hero_image", "label": "Hero illustration/image" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "The Gift Guide" },
+    { "type": "richtext", "id": "description", "label": "Description", "default": "<p>Discover Joy: Your Ultimate Holiday Gift Destination. Explore our curated selection and find the perfect gifts to delight your loved ones this holiday season.</p>" },
+    { "type": "text", "id": "shop_button_text", "label": "Shop button label", "default": "Shop Now" },
+    { "type": "url", "id": "shop_button_link", "label": "Shop button link" },
+    { "type": "text", "id": "bottom_bar_text", "label": "Bottom bar text", "default": "Sustainable, ethically made clothes in sizes XXS to 6XL" },
+    { "type": "text", "id": "bottom_bar_text_mobile", "label": "Bottom bar text (mobile)", "info": "Shown instead of the text above on mobile screens. Leave blank to reuse the text above.", "default": "Sustainable, ethically made activewear" },
+    { "type": "text", "id": "sizes", "label": "Available sizes (comma separated)", "default": "XXS, XS, S, M, L, XL, XXL, 3XL, 4XL, 5XL, 6XL" },
+    { "type": "header", "content": "Popup / customizer" },
+    { "type": "text", "id": "popup_heading", "label": "Popup heading", "default": "Build your gift" },
+    { "type": "richtext", "id": "popup_description", "label": "Popup description", "default": "<p>Tell us a bit about who you're shopping for and we'll point you to the right picks.</p>" },
+    { "type": "text", "id": "popup_button_text", "label": "Popup submit label", "default": "Show me gifts" },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "accent_color", "label": "Accent (CTA) color", "default": "#F4D93E" },
+    { "type": "color", "id": "dark_color", "label": "Dark / text color", "default": "#111111" }
+  ],
+  "blocks": [
+    {
+      "type": "category",
+      "name": "Popup category option",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Category label", "default": "Him" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Gift Banner",
+      "blocks": [
+        { "type": "category", "settings": { "label": "Her" } },
+        { "type": "category", "settings": { "label": "Him" } },
+        { "type": "category", "settings": { "label": "Kids" } }
+      ]
+    }
+  ]
+}
+{% endschema %}
