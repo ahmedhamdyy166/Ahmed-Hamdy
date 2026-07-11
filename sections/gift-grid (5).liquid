@@ -1,0 +1,731 @@
+{%- comment -%}
+  Section: Gift Grid
+  Custom section built from scratch. Renders a block-based, edge-to-edge
+  image grid (3 columns desktop / 2 columns mobile) using image_picker blocks
+  so merchandisers can swap images in the theme editor.
+
+  Each block can optionally be linked to a product. When linked, hovering the
+  image reveals a small round "customize" button (top-right). Clicking it
+  opens a quick-view popup showing the product name, price, description and
+  its variants (rendered dynamically from the product's own option/variant
+  data), with a fully working "Add to cart" button (vanilla JS, Cart AJAX API).
+{%- endcomment -%}
+
+{% style %}
+  .gift-grid-{{ section.id }} {
+    width: 100%;
+    font-family: var(--font-body--family, inherit);
+  }
+  .gift-grid-{{ section.id }} .gg-heading {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 20px 0;
+    padding: 0 16px;
+    text-align: left;
+  }
+  .gift-grid-{{ section.id }} .gg-container {
+    display: grid;
+    grid-template-columns: repeat({{ section.settings.columns_desktop }}, 1fr);
+    gap: {{ section.settings.gap }}px;
+  }
+  .gift-grid-{{ section.id }} .gg-item {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: {{ section.settings.aspect_ratio }};
+    background: #eee;
+  }
+  .gift-grid-{{ section.id }} .gg-image-link {
+    position: absolute;
+    inset: 0;
+    display: block;
+    cursor: default;
+  }
+  .gift-grid-{{ section.id }} a.gg-image-link {
+    cursor: pointer;
+  }
+  .gift-grid-{{ section.id }} .gg-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+  }
+  .gift-grid-{{ section.id }} .gg-item:hover img {
+    transform: scale(1.04);
+  }
+  .gift-grid-{{ section.id }} .gg-placeholder {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ---------- Customizer (quick-view) trigger ---------- */
+  .gift-grid-{{ section.id }} .gg-customize-btn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    opacity: 1;
+    transform: scale(1);
+    transition: transform 0.15s ease;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.2));
+  }
+  .gift-grid-{{ section.id }} .gg-customize-btn:hover,
+  .gift-grid-{{ section.id }} .gg-customize-btn:focus-visible {
+    transform: scale(1.08);
+  }
+  .gift-grid-{{ section.id }} .gg-customize-btn svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .gift-grid-{{ section.id }} .gg-customize-btn:hover circle {
+    fill: #ffffff;
+  }
+
+  /* ---------- Quick-view popup ---------- */
+  .gift-grid-{{ section.id }} .gg-popup {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .gift-grid-{{ section.id }} .gg-popup[hidden] { display: none; }
+  .gift-grid-{{ section.id }} .gg-popup__overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+  }
+  .gift-grid-{{ section.id }} .gg-popup__dialog {
+    position: relative;
+    z-index: 1;
+    background: #fff;
+    width: min(560px, 100%);
+    max-height: 88vh;
+    overflow-y: auto;
+    border-radius: 8px;
+    padding: 26px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .gift-grid-{{ section.id }} .gg-popup.is-open .gg-popup__dialog {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .gift-grid-{{ section.id }} .gg-popup__close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    z-index: 2;
+    background: none;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: #111;
+  }
+  .gift-grid-{{ section.id }} .gg-popup__body {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 20px;
+  }
+  .gift-grid-{{ section.id }} .gg-popup__media {
+    width: 100%;
+    aspect-ratio: 1/1;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #f2f2f2;
+  }
+  .gift-grid-{{ section.id }} .gg-popup__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .gift-grid-{{ section.id }} .gg-popup__title {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 700;
+    padding-right: 20px;
+  }
+  .gift-grid-{{ section.id }} .gg-popup__price {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 10px;
+  }
+  .gift-grid-{{ section.id }} .gg-popup__desc {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #666;
+    margin: 0 0 16px;
+    max-height: 90px;
+    overflow-y: auto;
+  }
+  .gift-grid-{{ section.id }} .gg-popup__desc p { margin: 0 0 8px; }
+  .gift-grid-{{ section.id }} .gg-popup__desc p:last-child { margin-bottom: 0; }
+
+  .gift-grid-{{ section.id }} .gg-option { margin-bottom: 14px; }
+  .gift-grid-{{ section.id }} .gg-option__label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+    color: #333;
+  }
+  .gift-grid-{{ section.id }} .gg-option__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .gift-grid-{{ section.id }} .gg-pill {
+    padding: 8px 16px;
+    border: 1px solid #ccc;
+    background: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .gift-grid-{{ section.id }} .gg-pill:hover { border-color: #111; }
+  .gift-grid-{{ section.id }} .gg-pill.is-selected {
+    border-color: #111;
+    background: #111;
+    color: #fff;
+  }
+  .gift-grid-{{ section.id }} .gg-pill[disabled] {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .gift-grid-{{ section.id }} .gg-select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 2px;
+    font-size: 13px;
+    background: #fff;
+  }
+
+  .gift-grid-{{ section.id }} .gg-popup__add {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #111;
+    color: #fff;
+    border: none;
+    padding: 13px;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    border-radius: 2px;
+    cursor: pointer;
+    margin-top: 4px;
+    transition: opacity 0.15s ease;
+  }
+  .gift-grid-{{ section.id }} .gg-popup__add:hover:not(:disabled) { opacity: 0.85; }
+  .gift-grid-{{ section.id }} .gg-popup__add:disabled {
+    background: #999;
+    cursor: not-allowed;
+  }
+  .gift-grid-{{ section.id }} .gg-popup__add svg {
+    width: 14px;
+    height: 14px;
+  }
+  .gift-grid-{{ section.id }} .gg-popup__status {
+    margin: 10px 0 0;
+    font-size: 12px;
+    text-align: center;
+    color: #555;
+    min-height: 14px;
+  }
+
+  @media screen and (max-width: 749px) {
+    .gift-grid-{{ section.id }} .gg-heading {
+      text-align: center;
+    }
+    .gift-grid-{{ section.id }} .gg-container {
+      grid-template-columns: repeat({{ section.settings.columns_mobile }}, 1fr);
+      gap: {{ section.settings.gap_mobile }}px;
+    }
+    .gift-grid-{{ section.id }} .gg-popup__body {
+      grid-template-columns: 1fr;
+    }
+    .gift-grid-{{ section.id }} .gg-popup__media {
+      aspect-ratio: 4/3;
+    }
+  }
+{% endstyle %}
+
+<section
+  class="gift-grid-{{ section.id }}"
+  data-gift-grid
+  data-money-format="{{ shop.money_format | escape }}"
+  data-add-text="{{ section.settings.add_to_cart_text | escape }}"
+  data-sold-out-text="{{ section.settings.sold_out_text | escape }}"
+  data-adding-text="{{ section.settings.adding_text | escape }}"
+  data-added-text="{{ section.settings.added_text | escape }}"
+  data-unavailable-text="{{ section.settings.unavailable_text | escape }}"
+>
+  {%- if section.settings.heading != blank -%}
+    <h2 class="gg-heading">{{ section.settings.heading }}</h2>
+  {%- endif -%}
+
+  <div class="gg-container">
+    {%- for block in section.blocks -%}
+      {%- if block.type == 'image' -%}
+        {%- assign gg_product = block.settings.product -%}
+        <div class="gg-item" data-gg-item {{ block.shopify_attributes }}>
+          {%- comment -%}
+            If a product is assigned, the photo itself is NOT a link — it does
+            nothing on click/tap. Only the customizer ("+") button is
+            interactive and opens the popup. Blocks with no product still
+            behave as a plain link (using the link override, if any).
+          {%- endcomment -%}
+          {%- if gg_product != blank -%}
+            <div class="gg-image-link">
+          {%- else -%}
+            <a href="{{ block.settings.link | default: '#' }}" class="gg-image-link">
+          {%- endif -%}
+            {%- if block.settings.image != blank -%}
+              <img
+                src="{{ block.settings.image | image_url: width: 800 }}"
+                srcset="{{ block.settings.image | image_url: width: 400 }} 400w,
+                        {{ block.settings.image | image_url: width: 800 }} 800w,
+                        {{ block.settings.image | image_url: width: 1200 }} 1200w"
+                sizes="(max-width: 749px) 50vw, 33vw"
+                alt="{{ block.settings.image.alt | default: block.settings.alt | escape }}"
+                width="{{ block.settings.image.width }}"
+                height="{{ block.settings.image.height }}"
+                loading="lazy"
+              >
+            {%- elsif gg_product != blank and gg_product.featured_image != blank -%}
+              <img
+                src="{{ gg_product.featured_image | image_url: width: 800 }}"
+                srcset="{{ gg_product.featured_image | image_url: width: 400 }} 400w,
+                        {{ gg_product.featured_image | image_url: width: 800 }} 800w,
+                        {{ gg_product.featured_image | image_url: width: 1200 }} 1200w"
+                sizes="(max-width: 749px) 50vw, 33vw"
+                alt="{{ gg_product.featured_image.alt | default: gg_product.title | escape }}"
+                width="{{ gg_product.featured_image.width }}"
+                height="{{ gg_product.featured_image.height }}"
+                loading="lazy"
+              >
+            {%- else -%}
+              {{ 'image' | placeholder_svg_tag: 'gg-placeholder' }}
+            {%- endif -%}
+          {%- if gg_product != blank -%}
+            </div>
+          {%- else -%}
+            </a>
+          {%- endif -%}
+
+          {%- if gg_product != blank -%}
+            <button
+              type="button"
+              class="gg-customize-btn"
+              data-gg-open
+              aria-label="{{ section.settings.customize_aria_label | default: 'Quick view' }} {{ gg_product.title | escape }}"
+            >
+              <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                <circle cx="24" cy="24" r="20" fill="#F8F8F8" fill-opacity="0.92"/>
+                <path d="M24 15v18" stroke="#111111" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="round"/>
+                <path d="M15 24h18" stroke="#111111" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <script type="application/json" data-gg-product>
+              {{ gg_product | json }}
+            </script>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+
+  {%- comment -%} Shared quick-view / customizer popup {%- endcomment -%}
+  <div class="gg-popup" id="gg-popup-{{ section.id }}" data-gg-popup hidden>
+    <div class="gg-popup__overlay" data-gg-close></div>
+    <div class="gg-popup__dialog" role="dialog" aria-modal="true" aria-labelledby="gg-popup-title-{{ section.id }}">
+      <button type="button" class="gg-popup__close" data-gg-close aria-label="Close">&times;</button>
+      <div class="gg-popup__body">
+        <div class="gg-popup__media">
+          <img data-gg-image src="" alt="">
+        </div>
+        <div class="gg-popup__info">
+          <h3 class="gg-popup__title" id="gg-popup-title-{{ section.id }}" data-gg-title></h3>
+          <div class="gg-popup__price" data-gg-price></div>
+          <div class="gg-popup__desc" data-gg-desc></div>
+          <div class="gg-popup__options" data-gg-options></div>
+          <button type="button" class="gg-popup__add" data-gg-add disabled>
+            <span data-gg-add-label>{{ section.settings.add_to_cart_text }}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <p class="gg-popup__status" data-gg-status role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% javascript %}
+  (function () {
+    function initGiftGrid(root) {
+      var items = root.querySelectorAll('[data-gg-item]');
+      var popup = root.querySelector('[data-gg-popup]');
+      if (!popup) return;
+
+      var dialog = popup.querySelector('.gg-popup__dialog');
+      var closers = popup.querySelectorAll('[data-gg-close]');
+      var imageEl = popup.querySelector('[data-gg-image]');
+      var titleEl = popup.querySelector('[data-gg-title]');
+      var priceEl = popup.querySelector('[data-gg-price]');
+      var descEl = popup.querySelector('[data-gg-desc]');
+      var optionsEl = popup.querySelector('[data-gg-options]');
+      var addBtn = popup.querySelector('[data-gg-add]');
+      var addLabel = popup.querySelector('[data-gg-add-label]');
+      var statusEl = popup.querySelector('[data-gg-status]');
+
+      var moneyFormat = root.getAttribute('data-money-format') || '${{amount}}';
+      var addText = root.getAttribute('data-add-text') || 'Add to cart';
+      var soldOutText = root.getAttribute('data-sold-out-text') || 'Sold out';
+      var addingText = root.getAttribute('data-adding-text') || 'Adding...';
+      var addedText = root.getAttribute('data-added-text') || 'Added to cart';
+      var unavailableText = root.getAttribute('data-unavailable-text') || 'This combination is unavailable';
+
+      var currentProduct = null;
+      var currentSelection = [];
+      var activeVariant = null;
+      var lastFocused = null;
+
+      function formatMoney(cents) {
+        if (typeof cents !== 'number') return '';
+        var value = (cents / 100).toFixed(2);
+        var parts = value.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        var formatted = parts.join('.');
+        if (moneyFormat.indexOf('{{amount}}') !== -1) {
+          return moneyFormat.replace('{{amount}}', formatted);
+        }
+        if (moneyFormat.indexOf('{{ amount }}') !== -1) {
+          return moneyFormat.replace('{{ amount }}', formatted);
+        }
+        return '$' + formatted;
+      }
+
+      function findVariant(product, selection) {
+        for (var i = 0; i < product.variants.length; i++) {
+          var v = product.variants[i];
+          var opts = [v.option1, v.option2, v.option3];
+          var match = true;
+          for (var j = 0; j < selection.length; j++) {
+            if (selection[j] && opts[j] !== selection[j]) {
+              match = false;
+              break;
+            }
+          }
+          if (match) return v;
+        }
+        return null;
+      }
+
+      function uniqueValuesFor(product, optionIndex) {
+        var values = [];
+        product.variants.forEach(function (v) {
+          var val = v['option' + (optionIndex + 1)];
+          if (val && values.indexOf(val) === -1) values.push(val);
+        });
+        return values;
+      }
+
+      function syncVariant() {
+        activeVariant = findVariant(currentProduct, currentSelection);
+        statusEl.textContent = '';
+        if (activeVariant) {
+          priceEl.textContent = formatMoney(activeVariant.price);
+          addBtn.disabled = !activeVariant.available;
+          addLabel.textContent = activeVariant.available ? addText : soldOutText;
+          if (activeVariant.featured_image && activeVariant.featured_image.src) {
+            imageEl.src = activeVariant.featured_image.src;
+          }
+        } else {
+          addBtn.disabled = true;
+          addLabel.textContent = unavailableText;
+        }
+      }
+
+      function buildOptions(product) {
+        optionsEl.innerHTML = '';
+        currentSelection = [];
+
+        (product.options || []).forEach(function (name, idx) {
+          var values = uniqueValuesFor(product, idx);
+          currentSelection[idx] = values.length ? values[0] : null;
+
+          var wrap = document.createElement('div');
+          wrap.className = 'gg-option';
+
+          var label = document.createElement('span');
+          label.className = 'gg-option__label';
+          label.textContent = name;
+          wrap.appendChild(label);
+
+          if (idx === 0) {
+            var group = document.createElement('div');
+            group.className = 'gg-option__pills';
+            values.forEach(function (val) {
+              var pill = document.createElement('button');
+              pill.type = 'button';
+              pill.className = 'gg-pill';
+              pill.textContent = val;
+              if (val === currentSelection[idx]) pill.classList.add('is-selected');
+              pill.addEventListener('click', function () {
+                currentSelection[idx] = val;
+                group.querySelectorAll('.gg-pill').forEach(function (p) {
+                  p.classList.remove('is-selected');
+                });
+                pill.classList.add('is-selected');
+                syncVariant();
+              });
+              group.appendChild(pill);
+            });
+            wrap.appendChild(group);
+          } else {
+            var select = document.createElement('select');
+            select.className = 'gg-select';
+            values.forEach(function (val) {
+              var opt = document.createElement('option');
+              opt.value = val;
+              opt.textContent = val;
+              if (val === currentSelection[idx]) opt.selected = true;
+              select.appendChild(opt);
+            });
+            select.addEventListener('change', function () {
+              currentSelection[idx] = select.value;
+              syncVariant();
+            });
+            wrap.appendChild(select);
+          }
+
+          optionsEl.appendChild(wrap);
+        });
+
+        syncVariant();
+      }
+
+      function openPopup(product, fallbackImgSrc) {
+        currentProduct = product;
+        lastFocused = document.activeElement;
+
+        titleEl.textContent = product.title;
+        descEl.innerHTML = product.description || '';
+        imageEl.src = product.featured_image || fallbackImgSrc || '';
+        imageEl.alt = product.title;
+
+        buildOptions(product);
+
+        popup.hidden = false;
+        requestAnimationFrame(function () {
+          popup.classList.add('is-open');
+        });
+        document.addEventListener('keydown', onKeydown);
+
+        var firstField = dialog.querySelector('.gg-pill, select, .gg-popup__close');
+        if (firstField) firstField.focus();
+      }
+
+      function closePopup() {
+        popup.classList.remove('is-open');
+        document.removeEventListener('keydown', onKeydown);
+        window.setTimeout(function () {
+          popup.hidden = true;
+          if (lastFocused) lastFocused.focus();
+        }, 180);
+      }
+
+      function onKeydown(e) {
+        if (e.key === 'Escape') closePopup();
+      }
+
+      closers.forEach(function (el) {
+        el.addEventListener('click', closePopup);
+      });
+
+      items.forEach(function (item) {
+        var btn = item.querySelector('[data-gg-open]');
+        var script = item.querySelector('[data-gg-product]');
+        if (!btn || !script) return;
+
+        var product;
+        try {
+          product = JSON.parse(script.textContent);
+        } catch (err) {
+          return;
+        }
+
+        var img = item.querySelector('img');
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          openPopup(product, img ? img.src : '');
+        });
+      });
+
+      addBtn.addEventListener('click', function () {
+        if (!activeVariant || !activeVariant.available) return;
+
+        addBtn.disabled = true;
+        addLabel.textContent = addingText;
+        statusEl.textContent = '';
+
+        var root = (window.Shopify && Shopify.routes && Shopify.routes.root) || '/';
+        fetch(root.replace(/\/$/, '') + '/cart/add.js', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ items: [{ id: activeVariant.id, quantity: 1 }] })
+        })
+          .then(function (res) {
+            return res.json().then(function (data) {
+              return { ok: res.ok, data: data };
+            });
+          })
+          .then(function (result) {
+            if (!result.ok) {
+              statusEl.textContent = (result.data && result.data.description) || 'Could not add to cart.';
+              addLabel.textContent = addText;
+              addBtn.disabled = !activeVariant.available;
+              return;
+            }
+            addLabel.textContent = addedText;
+            statusEl.textContent = currentProduct.title + ' was added to your cart.';
+            document.dispatchEvent(new CustomEvent('cart:refresh', { bubbles: true }));
+            document.dispatchEvent(
+              new CustomEvent('cart:add', { bubbles: true, detail: result.data })
+            );
+            window.setTimeout(function () {
+              addLabel.textContent = addText;
+              addBtn.disabled = !activeVariant.available;
+            }, 1800);
+          })
+          .catch(function () {
+            statusEl.textContent = 'Something went wrong. Please try again.';
+            addLabel.textContent = addText;
+            addBtn.disabled = !activeVariant.available;
+          });
+      });
+    }
+
+    document.querySelectorAll('[data-gift-grid]').forEach(initGiftGrid);
+  })();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Gift Grid",
+  "tag": "section",
+  "class": "section-gift-grid",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Tisso vison in the wild"
+    },
+    {
+      "type": "select",
+      "id": "columns_desktop",
+      "label": "Columns (desktop)",
+      "options": [
+        { "value": "2", "label": "2" },
+        { "value": "3", "label": "3" },
+        { "value": "4", "label": "4" }
+      ],
+      "default": "3"
+    },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "label": "Columns (mobile)",
+      "options": [
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2" }
+      ],
+      "default": "2"
+    },
+    {
+      "type": "range",
+      "id": "gap",
+      "label": "Gap (desktop, px)",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "default": 4
+    },
+    {
+      "type": "range",
+      "id": "gap_mobile",
+      "label": "Gap (mobile, px)",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "default": 2
+    },
+    {
+      "type": "select",
+      "id": "aspect_ratio",
+      "label": "Image aspect ratio",
+      "options": [
+        { "value": "1/1", "label": "Square" },
+        { "value": "3/4", "label": "Portrait (3:4)" },
+        { "value": "4/5", "label": "Portrait (4:5)" },
+        { "value": "919.7/943.14", "label": "Custom (919.7 x 943.14)" }
+      ],
+      "default": "3/4"
+    },
+    { "type": "header", "content": "Quick-view popup" },
+    { "type": "text", "id": "customize_aria_label", "label": "Customize button accessible label", "default": "Quick view" },
+    { "type": "text", "id": "add_to_cart_text", "label": "Add to cart label", "default": "Add to cart" },
+    { "type": "text", "id": "sold_out_text", "label": "Sold out label", "default": "Sold out" },
+    { "type": "text", "id": "adding_text", "label": "Adding label", "default": "Adding..." },
+    { "type": "text", "id": "added_text", "label": "Added label", "default": "Added to cart" },
+    { "type": "text", "id": "unavailable_text", "label": "Unavailable combination label", "default": "Unavailable" }
+  ],
+  "blocks": [
+    {
+      "type": "image",
+      "name": "Image",
+      "settings": [
+        { "type": "product", "id": "product", "label": "Product", "info": "Powers the quick-view customizer (name, price, description, variants, add to cart)." },
+        { "type": "image_picker", "id": "image", "label": "Image override", "info": "Optional. If left blank and a product is selected, the product's featured image is used." },
+        { "type": "text", "id": "alt", "label": "Alt text (if no image alt set)" },
+        { "type": "url", "id": "link", "label": "Link (only used if no product is selected)", "info": "Ignored once a product is selected above — the photo becomes non-clickable and only the customizer button opens the popup." }
+      ]
+    }
+  ],
+  "max_blocks": 12,
+  "presets": [
+    {
+      "name": "Gift Grid",
+      "blocks": [
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" }
+      ]
+    }
+  ]
+}
+{% endschema %}
